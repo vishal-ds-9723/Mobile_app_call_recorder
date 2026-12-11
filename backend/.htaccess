@@ -1,0 +1,2 @@
+# Run this backend through start-server.ps1. Prevent serving source via XAMPP.
+Require all denied

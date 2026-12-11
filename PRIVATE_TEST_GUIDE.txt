@@ -1,0 +1,109 @@
+RECAP - SIMPLE PRIVATE TWO-PHONE TEST
+===================================
+Scope: your own two devices / invited adult test participants. No public launch.
+Latest update: Economy 1.0.1. Install the updated APK on BOTH phones and restart
+the backend in a new terminal. See ECONOMY_MODE.txt for chunk/token controls and
+the temporary server transcript cache. Consent notice is now 2026-11-28-v2.
+
+FEATURES IN THIS TEST BUILD
+- An app-to-app WebRTC audio room for two participants.
+- Separate recording and AI-processing permission on each device.
+- Host records one segment with local and remote audio stored as separate tracks.
+- After the call, host transcribes both tracks and creates Overview, Summary,
+  and To-do. The transcript is merged using segment timestamps.
+- Audio is decoded into overlapping 2-minute chunks; one final analysis only.
+  Output cap: 1,400 tokens. No automatic retries after a rate-limit/error.
+- In-person recording and audio import remain separate input options.
+
+FIRST PHONE TEST - USE THE SAME WI-FI
+1. Start the backend in a PowerShell terminal:
+   cd C:\xampp\htdocs\groq-conversation-organizer\backend
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\start-server.ps1 -Lan
+   Enter the Groq key and a separate server access token at the hidden prompts.
+   Keep this terminal open. If it is already running, do not share the key or
+   restart it unnecessarily; new PHP route files are loaded per request.
+
+   Important: the TWO hidden prompts are different. First = Groq API key.
+   Second = a separate long private password that you choose for this test.
+   If you previously entered your Groq key at BOTH prompts, stop that server
+   with Ctrl+C and start this script again in a NEW terminal. Enter the Groq
+   key only at the first prompt, and a different password at the second.
+   Put only the second password in the phone app, never the Groq API key.
+
+2. The debug APK build succeeded. Install it on both phones:
+   D:\Mobile\projects\groq_conversation_organizer\build\app\outputs\flutter-apk\app-debug.apk
+   This universal debug APK is about 196 MiB (not an optimized store release).
+   Transfer with Quick Share or another file-transfer method and open the APK.
+   Allow installation from that file manager if Android asks.
+
+3. Both phones: Recap -> Settings:
+   Backend URL: http://192.168.0.118:8787
+   Server access token: the separate password chosen when starting the backend.
+   Save preferences. This PC IP was checked during setup; recheck ipconfig if
+   the network changes. The token is memory-only, so re-enter it after app restart.
+   The Groq key is never entered in the phone app.
+
+4. Phone A: Home -> Internet call / private test.
+   Enter a display name -> Create private room -> agree to the microphone notice.
+   Share the 16-character room code only with the test partner.
+
+5. Phone B: open the same screen, enter a name and the room code -> Join room.
+   Agree to the microphone notice. Wait until both screens say Connected.
+   Test audio in both directions first. Earphones help prevent acoustic feedback.
+
+6. On EACH phone, choose separately:
+   - I agree to record this call.
+   - I agree to send the recording and transcript to Groq for AI analysis.
+   Declining leaves the voice call usable without recording/analysis.
+
+7. Phone A (host): Start recording for AI. Speak a short, made-up test conversation
+   with clear tasks and names. Both screens show the recording indicator.
+   Either person can stop recording or withdraw permission.
+
+8. Stop recording -> End call. On the host: Create call recap.
+   Confirm the separate AI-processing notice. The result has Overview, Summary,
+   and To-do. Save locally if wanted. The guest does not automatically receive
+   the host's saved recap in this prototype.
+
+PRIVATE PROTOTYPE LIMITS
+- Two people, one recording segment per room, ten-minute call cap.
+- Keep Recap in the foreground. Moving it to the background ends the test call.
+- No incoming-call notifications when the app is closed.
+- Display names are self-entered, not verified legal identities.
+- Room invitations and per-device tokens are private test credentials, not a
+  production account/authentication system.
+- Permission state is refreshed approximately every 1.5 seconds. A network
+  interruption stops host recording after a short timeout (about six seconds).
+  This is not an instantaneous distributed revocation guarantee.
+- Withdrawal blocks future AI steps. Content already sent cannot be retracted
+  by closing the app or unchecking a box.
+- Both audio tracks need real Android-device testing. Browser/fake-audio tests
+  cannot prove a phone's microphone, audio route or native recorder behavior.
+- Muting the host stops an active recording before muting the microphone. A
+  muted host cannot start a new recording. This avoids capturing a muted host
+  through the native pre-RTP audio input interceptor.
+- The development backend may use HTTP; it does not encrypt phone-to-backend
+  signalling/uploads. Use only a trusted private test network with test content.
+- Temporary room metadata contains display names, grants and connection data.
+  Rooms expire after one hour and expired room files are cleaned on the next
+  room creation. Raw call audio is not stored by the signalling service.
+- The default Google STUN service can see network addresses; Groq handles audio
+  and text only for an agreed AI request. See in-app Privacy & consent.
+
+DIFFERENT NETWORKS / COUNTRIES
+The private PC address above is not reachable from the public internet.
+For calls across networks, separately deploy authenticated signalling behind
+HTTPS and configure a TURN relay where required. RECAP_ICE_SERVERS can hold a
+JSON list of STUN/TURN configuration on the backend. Do not expose this local
+development server directly as a public service or promise worldwide legality.
+
+TEST COMMANDS
+Flutter: flutter analyze; flutter test; flutter build web
+Backend: php backend/tests/run.php; php backend/tests/calls.php
+HTTP: node backend/tests/http.mjs
+Browser call test: node scripts/test-private-call.mjs
+The browser call test uses two isolated fake-microphone sessions and a separate
+keyless backend. It does not access your real server token or call Groq.
+
+Read CALLING_AND_PRIVACY_SPEC.txt before planning a public release. Recording
+permission and software tests are not government approval or legal certification.

@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recap · Admin Panel</title>
+  <style>
+    :root {
+      --bg: #f4f6f2;
+      --surface: #ffffff;
+      --surface-2: #edf2ea;
+      --ink: #18231a;
+      --muted: #5a6b5c;
+      --accent: #2c5e3b;
+      --accent-soft: #dff0e2;
+      --danger: #b43c2e;
+      --danger-soft: #fceae8;
+      --border: #dde5da;
+      --shadow: 0 8px 24px rgba(24, 35, 26, 0.06);
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: -0.3px;
+    }
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--ink);
+      color: var(--accent-soft);
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .pill.warn { background: #fff3d6; color: #8c5a00; }
+    .pill.err { background: var(--danger-soft); color: var(--danger); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { background: var(--surface-2); }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button.primary:hover { background: #224a2e; }
+    button.danger { background: var(--danger-soft); color: var(--danger); border-color: #f3c6c0; }
+    button.danger:hover { background: #f9d8d4; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    main { max-width: 1240px; margin: 0 auto; padding: 24px; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .stat-label { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+    .stat-val { font-size: 28px; font-weight: 800; margin-top: 6px; letter-spacing: -0.6px; }
+    .stat-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      align-items: center;
+    }
+    input[type="text"], input[type="password"], select {
+      font: inherit;
+      font-size: 14px;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--ink);
+    }
+    .toolbar input[type="text"] { flex: 1; min-width: 220px; }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(300px, 420px) 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 880px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .list { display: flex; flex-direction: column; gap: 10px; max-height: 72vh; overflow-y: auto; padding-right: 4px; }
+    .recap-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .recap-item:hover { border-color: var(--accent); }
+    .recap-item.active { border-color: var(--accent); background: var(--accent-soft); }
+    .recap-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+    .recap-title { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+    .recap-overview { font-size: 13px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .detail-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 16px; }
+    .detail-title { font-size: 21px; font-weight: 800; margin: 0 0 6px; }
+    .section { margin-bottom: 20px; }
+    .section h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--accent); margin: 0 0 8px; }
+    ul.bullets { margin: 0; padding-left: 18px; }
+    ul.bullets li { margin-bottom: 5px; font-size: 14px; }
+    .todo-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      background: #fafcf9;
+    }
+    .todo-row input[type="checkbox"] { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+    .todo-text.done { text-decoration: line-through; color: var(--muted); }
+    .todo-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; font-size: 11px; color: var(--muted); }
+    .tag { padding: 2px 7px; border-radius: 6px; background: var(--surface-2); font-weight: 600; }
+    .tag.high { background: var(--danger-soft); color: var(--danger); }
+    .transcript-box {
+      background: #fafcf9;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 13px;
+      white-space: pre-wrap;
+      max-height: 260px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .empty { text-align: center; padding: 48px 20px; color: var(--muted); }
+    .auth-box {
+      max-width: 420px;
+      margin: 60px auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+    .auth-box h2 { margin: 0 0 8px; font-size: 20px; }
+    .auth-box p { margin: 0 0 16px; font-size: 13px; color: var(--muted); }
+    .auth-box input { width: 100%; margin-bottom: 12px; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">R</div>
+      <span>Recap Admin</span>
+      <span id="healthPill" class="pill"><span class="dot"></span>Checking…</span>
+    </div>
+    <div class="actions">
+      <button id="refreshBtn" type="button">Refresh</button>
+      <button id="exportBtn" type="button">Export JSON</button>
+      <button id="clearAllBtn" type="button" class="danger">Clear All</button>
+      <button id="tokenBtn" type="button">Token</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="authSection" class="auth-box hidden">
+      <h2>Server Access Token</h2>
+      <p>Enter the private server password you set when starting <code>start-server.ps1</code> (leave blank on localhost if no token is set).</p>
+      <form id="authForm">
+        <input id="tokenInput" type="password" placeholder="Private server access token" autocomplete="off" />
+        <button type="submit" class="primary" style="width:100%">Connect to MySQL</button>
+      </form>
+      <p id="authError" style="color:var(--danger);margin-top:10px;font-weight:600;"></p>
+    </section>
+
+    <section id="dashboard" class="hidden">
+      <div class="stats">
+        <div class="card">
+          <div class="stat-label">Total Recaps</div>
+          <div id="statRecaps" class="stat-val">0</div>
+          <div id="statCalls" class="stat-sub">0 internet calls</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">Open To-Dos</div>
+          <div id="statOpenTodos" class="stat-val">0</div>
+          <div id="statDoneTodos" class="stat-sub">0 completed</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">Total AI Tokens</div>
+          <div id="statTokens" class="stat-val">0</div>
+          <div class="stat-sub">Reported by Groq</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">Database</div>
+          <div class="stat-val" style="font-size:20px;margin-top:10px;">MySQL · recap_db</div>
+          <div id="statUpdated" class="stat-sub">Live synced</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <input id="searchInput" type="text" placeholder="Search title, overview, transcript, or to-dos…" />
+        <select id="sourceFilter">
+          <option value="all">All sources</option>
+          <option value="Call recording">Call recording</option>
+          <option value="Shared call">Shared call</option>
+          <option value="Auto-detected call">Auto-detected call</option>
+          <option value="Internet call">Internet call</option>
+          <option value="Audio">Audio</option>
+          <option value="Text">Text</option>
+        </select>
+      </div>
+
+      <div class="layout">
+        <div id="recapList" class="list"></div>
+        <div id="detailCard" class="card">
+          <div class="empty">Select a recap on the left to inspect its Overview, Summary, To-dos, and Transcript.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const state = {
+      token: sessionStorage.getItem('recap_admin_token') || '',
+      recaps: [],
+      selectedId: null,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function toast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function headers(json = false) {
+      const h = {};
+      if (state.token) h['Authorization'] = 'Bearer ' + state.token;
+      if (json) h['Content-Type'] = 'application/json';
+      return h;
+    }
+
+    async function checkHealth() {
+      const pill = $('healthPill');
+      try {
+        const res = await fetch('/health');
+        const data = await res.json();
+        if (data.ready) {
+          pill.className = 'pill';
+          pill.innerHTML = '<span class="dot"></span>Groq Ready';
+        } else {
+          pill.className = 'pill warn';
+          pill.innerHTML = '<span class="dot"></span>No Groq Key';
+        }
+      } catch {
+        pill.className = 'pill err';
+        pill.innerHTML = '<span class="dot"></span>Server Offline';
+      }
+    }
+
+    function showAuth(message = '') {
+      $('dashboard').classList.add('hidden');
+      $('authSection').classList.remove('hidden');
+      $('tokenInput').value = state.token;
+      $('authError').textContent = message;
+    }
+
+    function showDashboard() {
+      $('authSection').classList.add('hidden');
+      $('dashboard').classList.remove('hidden');
+    }
+
+    async function loadRecaps() {
+      try {
+        const res = await fetch('/recaps', { headers: headers() });
+        const body = await res.json();
+        if (res.status === 401 || res.status === 503 && String(body.error || '').includes('RECAP_ACCESS_TOKEN')) {
+          showAuth(body.error || 'Enter your server access token.');
+          return;
+        }
+        if (!res.ok) {
+          showAuth(body.error || 'Failed to load recaps from MySQL.');
+          return;
+        }
+        state.recaps = Array.isArray(body.data) ? body.data : [];
+        if (state.selectedId && !state.recaps.some((r) => r.id === state.selectedId)) {
+          state.selectedId = null;
+        }
+        if (!state.selectedId && state.recaps.length > 0) {
+          state.selectedId = state.recaps[0].id;
+        }
+        showDashboard();
+        renderAll();
+      } catch {
+        showAuth('Cannot reach the backend server.');
+      }
+    }
+
+    function filteredRecaps() {
+      const q = $('searchInput').value.trim().toLowerCase();
+      const src = $('sourceFilter').value;
+      return state.recaps.filter((r) => {
+        if (src !== 'all' && r.source !== src) return false;
+        if (!q) return true;
+        const hay = [
+          r.title,
+          r.overview,
+          r.transcript,
+          r.source,
+          r.caller_name || '',
+          r.caller_number || '',
+          ...(r.todos || []).map((t) => `${t.task} ${t.owner || ''}`),
+        ].join(' ').toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    function renderStats() {
+      const recaps = state.recaps;
+      const calls = recaps.filter((r) => r.source === 'Internet call').length;
+      let open = 0, done = 0, tokens = 0;
+      for (const r of recaps) {
+        for (const t of (r.todos || [])) {
+          if (t.completed) done++; else open++;
+        }
+        if (r.usage && typeof r.usage.total_tokens === 'number') {
+          tokens += r.usage.total_tokens;
+        }
+      }
+      $('statRecaps').textContent = recaps.length;
+      $('statCalls').textContent = `${calls} internet call${calls === 1 ? '' : 's'}`;
+      $('statOpenTodos').textContent = open;
+      $('statDoneTodos').textContent = `${done} completed`;
+      $('statTokens').textContent = tokens.toLocaleString();
+      $('statUpdated').textContent = `Updated ${new Date().toLocaleTimeString()}`;
+    }
+
+    function renderList() {
+      const items = filteredRecaps();
+      const list = $('recapList');
+      if (items.length === 0) {
+        list.innerHTML = '<div class="card empty">No matching recaps found in MySQL.</div>';
+        return;
+      }
+      list.innerHTML = items.map((r) => {
+        const openCount = (r.todos || []).filter((t) => !t.completed).length;
+        const dt = new Date(r.created_at);
+        const dateStr = isNaN(dt) ? r.created_at : dt.toLocaleString();
+        return `
+          <div class="recap-item ${r.id === state.selectedId ? 'active' : ''}" data-id="${escapeHtml(r.id)}">
+            <div class="recap-meta">
+              <span>${escapeHtml(r.source || 'Text')} · ${openCount} open</span>
+              <span>${escapeHtml(dateStr)}</span>
+            </div>
+            <div class="recap-title">${escapeHtml(r.title)}</div>
+            <div class="recap-overview">${escapeHtml(r.overview)}</div>
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('.recap-item').forEach((el) => {
+        el.addEventListener('click', () => {
+          state.selectedId = el.dataset.id;
+          renderList();
+          renderDetail();
+        });
+      });
+    }
+
+    function renderDetail() {
+      const card = $('detailCard');
+      const r = state.recaps.find((item) => item.id === state.selectedId);
+      if (!r) {
+        card.innerHTML = '<div class="empty">Select a recap on the left to inspect its details.</div>';
+        return;
+      }
+      const summary = r.summary || {};
+      const bullets = (arr) => arr && arr.length
+        ? `<ul class="bullets">${arr.map((x) => `<li>${escapeHtml(x)}</li>`).join('')}</ul>`
+        : '<div style="font-size:13px;color:var(--muted)">None noted.</div>';
+
+      const todosHtml = (r.todos || []).length
+        ? r.todos.map((t, idx) => `
+            <div class="todo-row">
+              <input type="checkbox" data-todo-idx="${idx}" ${t.completed ? 'checked' : ''} />
+              <div style="flex:1">
+                <div class="todo-text ${t.completed ? 'done' : ''}">${escapeHtml(t.task)}</div>
+                <div class="todo-tags">
+                  <span class="tag ${t.priority === 'high' ? 'high' : ''}">${escapeHtml(t.priority || 'medium')}</span>
+                  ${t.owner ? `<span class="tag">Owner: ${escapeHtml(t.owner)}</span>` : ''}
+                  ${t.deadline ? `<span class="tag">Due: ${escapeHtml(t.deadline)}</span>` : ''}
+                </div>
+              </div>
+            </div>
+          `).join('')
+        : '<div style="font-size:13px;color:var(--muted)">No to-dos extracted.</div>';
+
+      const usageText = r.usage && r.usage.total_tokens
+        ? `Model: ${escapeHtml(r.usage.model || 'Groq')} · Tokens: ${r.usage.total_tokens} (${r.usage.input_tokens || 0} in / ${r.usage.output_tokens || 0} out)`
+        : 'No token usage metadata';
+
+      const durText = typeof r.call_duration === 'number'
+        ? `${Math.floor(r.call_duration / 60)}m ${r.call_duration % 60}s`
+        : '';
+      const callerParts = [r.caller_name, r.caller_number, durText].filter(Boolean);
+      const callerLine = callerParts.length
+        ? `<div style="font-size:12px;color:var(--accent);font-weight:600;margin-top:4px;">Caller: ${escapeHtml(callerParts.join(' · '))}</div>`
+        : '';
+
+      card.innerHTML = `
+        <div class="detail-header">
+          <div>
+            <h2 class="detail-title">${escapeHtml(r.title)}</h2>
+            <div style="font-size:12px;color:var(--muted)">${escapeHtml(r.source || 'Text')} · ${escapeHtml(new Date(r.created_at).toLocaleString())} · ${usageText}</div>
+            ${callerLine}
+          </div>
+          <div class="actions">
+            <button id="copyTranscriptBtn" type="button">Copy Transcript</button>
+            <button id="deleteRecapBtn" type="button" class="danger">Delete</button>
+          </div>
+        </div>
+        <div class="section">
+          <h3>Overview</h3>
+          <div style="font-size:14px">${escapeHtml(r.overview)}</div>
+        </div>
+        <div class="section">
+          <h3>Main Points</h3>
+          ${bullets(summary.main_points)}
+        </div>
+        <div class="section">
+          <h3>Decisions</h3>
+          ${bullets(summary.decisions)}
+        </div>
+        <div class="section">
+          <h3>Questions / Risks</h3>
+          ${bullets(summary.questions_or_risks)}
+        </div>
+        <div class="section">
+          <h3>To-Dos (Synced with MySQL)</h3>
+          ${todosHtml}
+        </div>
+        <div class="section">
+          <h3>Transcript</h3>
+          <div class="transcript-box">${escapeHtml(r.transcript || '(empty)')}</div>
+        </div>
+      `;
+
+      card.querySelectorAll('input[data-todo-idx]').forEach((box) => {
+        box.addEventListener('change', async () => {
+          const idx = Number(box.dataset.todoIdx);
+          const updated = structuredClone(r);
+          updated.todos[idx].completed = box.checked;
+          try {
+            const res = await fetch('/recaps', {
+              method: 'POST',
+              headers: headers(true),
+              body: JSON.stringify(updated),
+            });
+            if (!res.ok) throw new Error();
+            const pos = state.recaps.findIndex((x) => x.id === r.id);
+            state.recaps[pos] = updated;
+            renderAll();
+            toast('To-do updated in MySQL');
+          } catch {
+            box.checked = !box.checked;
+            toast('Could not update to-do');
+          }
+        });
+      });
+
+      $('copyTranscriptBtn').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(r.transcript || '');
+          toast('Transcript copied');
+        } catch {
+          toast('Copy failed');
+        }
+      });
+
+      $('deleteRecapBtn').addEventListener('click', async () => {
+        if (!confirm(`Delete "${r.title}" permanently from MySQL?`)) return;
+        try {
+          const res = await fetch('/recaps?id=' + encodeURIComponent(r.id), {
+            method: 'DELETE',
+            headers: headers(),
+          });
+          if (!res.ok) throw new Error();
+          state.recaps = state.recaps.filter((x) => x.id !== r.id);
+          state.selectedId = state.recaps[0]?.id || null;
+          renderAll();
+          toast('Recap deleted from MySQL');
+        } catch {
+          toast('Delete failed');
+        }
+      });
+    }
+
+    function renderAll() {
+      renderStats();
+      renderList();
+      renderDetail();
+    }
+
+    $('authForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      state.token = $('tokenInput').value.trim();
+      sessionStorage.setItem('recap_admin_token', state.token);
+      await loadRecaps();
+    });
+
+    $('refreshBtn').addEventListener('click', async () => {
+      await checkHealth();
+      await loadRecaps();
+      toast('Refreshed');
+    });
+
+    $('tokenBtn').addEventListener('click', () => showAuth(''));
+    $('searchInput').addEventListener('input', renderList);
+    $('sourceFilter').addEventListener('change', renderList);
+
+    $('exportBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state.recaps, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `recap-export-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    $('clearAllBtn').addEventListener('click', async () => {
+      if (!state.recaps.length) return;
+      if (!confirm('Delete ALL recaps and to-dos from MySQL? This cannot be undone.')) return;
+      try {
+        const res = await fetch('/recaps?all=true', { method: 'DELETE', headers: headers() });
+        if (!res.ok) throw new Error();
+        state.recaps = [];
+        state.selectedId = null;
+        renderAll();
+        toast('All recaps cleared from MySQL');
+      } catch {
+        toast('Clear all failed');
+      }
+    });
+
+    checkHealth();
+    loadRecaps();
+  </script>
+</body>
+</html>

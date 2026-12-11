@@ -1,0 +1,85 @@
+RECAP - ECONOMY CHUNK PROCESSING (1.0.1 / PRIVATE TEST)
+=====================================================
+User choice: final result AFTER the call, not live AI summaries.
+
+FLOW
+Continuous phone recording -> finish/consent -> backend decodes real audio
+-> overlapping ~120-second Whisper chunks -> merge timestamped speech
+-> ONE final text-model request -> Overview / Summary / To-do.
+
+The recording is NOT stopped and restarted every two minutes. No compressed
+M4A/WebM file is cut into arbitrary byte blocks. FFmpeg decodes the first audio
+track into 16kHz mono PCM; each upload to Groq is a standalone valid WAV.
+The original phone file is uploaded to the backend again when resuming the next
+chunk. This simple private-test design trades some local bandwidth/decoder CPU
+for no long-lived server audio jobs. Groq only receives each unfinished chunk.
+
+USAGE CONTROLS
+- Default text model: openai/gpt-oss-20b with strict structured JSON.
+- Whisper model remains whisper-large-v3-turbo. GROQ_TEXT_MODEL and
+  GROQ_AUDIO_MODEL environment overrides still work.
+- Output cap: 1,400 completion tokens, including reasoning; effort: low.
+- No separate LLM summary per audio chunk. No rolling full-conversation prompts.
+- Full transcript goes to the final analysis once; whitespace is compacted,
+  meaningful conversation is not automatically truncated.
+- Input budget: 48,000 UTF-8 bytes, NOT a claim of 48,000 tokens. Oversize input
+  is rejected before an LLM request. Copy/edit the processed transcript or split
+  a longer conversation manually. In-person transcripts remain editable.
+- Incomplete/truncated model output is rejected, not presented as valid notes.
+- No automatic retry on limits/network/model errors or automatic model fallback.
+- Confirmed chunk results are cached; manual retry resumes remaining chunks.
+  An identical final recap can also be reused without another LLM request.
+- Lost network responses may have consumed provider usage without a confirmed
+  result. A manual retry cannot guarantee that an unknown prior request is free.
+- Exact digital-zero PCM chunks skip Groq. This is NOT general voice detection;
+  background noise and ordinary quiet audio may still consume audio quota.
+- Very short trailing audio is merged to avoid an unnecessary tiny request.
+- App shows chunk progress and the provider's actual returned text-token counts.
+  Cached token counts describe the original result, not a new paid analysis.
+
+BOUNDARIES AND PERMISSIONS
+Chunks overlap by two seconds. Word timestamps assign overlap to one window;
+if word timestamps are missing, only identical overlapping segments are removed.
+This reduces boundary errors; it cannot guarantee perfect recognition.
+The backend yields after at most one new chunk per HTTP request. The host app
+checks both participants' AI permission before each next chunk and final recap.
+Permission changes still depend on network/server availability; an upload already
+sent cannot be retracted. Keep both apps open until processing has finished.
+
+PROVIDER LIMITS
+Whisper usage is measured separately in audio seconds/requests, not only text
+tokens. Overlap adds a small amount of audio, and separate host/guest recordings
+use roughly twice the call duration in audio seconds before overlap. Two-minute
+chunks do NOT make transcription free. Audio shorter than 10 seconds may still
+be charged for 10 seconds. Account free quotas remain controlled by Groq.
+
+PRIVATE CACHE / TEMPORARY FILES
+Runtime defaults remain on D:\Mobile\recap-runtime:
+  audio-work: decoded audio/WAV working files, removed after each request.
+  ai-cache: completed chunk transcripts and final notes, not raw audio or keys.
+Cache entries are reusable for one hour. Expired files are removed on a later
+processing request, not by a background timer. Cache must be treated as personal
+data. Clear local history does not clear server cache. The server operator can
+remove generated cache files while processing is stopped. A process/PC crash can
+leave audio-work files requiring operator cleanup.
+New consent notice: 2026-11-28-v2. Both phones must use the updated APK.
+
+SETUP
+This PC already has FFmpeg 9.1 installed. No new binary download was required.
+backend/start-server.ps1 detects it; FFMPEG_BINARY can specify its full path.
+New temporary files/caches are on D:, not beside the existing C: FFmpeg install.
+Restart backend in a NEW terminal after installing this update:
+  cd C:\xampp\htdocs\groq-conversation-organizer\backend
+  powershell -NoProfile -ExecutionPolicy Bypass -File .\start-server.ps1 -Lan
+First hidden prompt = Groq key. Second = DIFFERENT private server password.
+Re-enter only the server password in the phones' app Settings after restart.
+
+LIMITS / CHECKS
+25 MB per original file; decoded audio up to 30 minutes; private call up to
+10 minutes. Oversize audio is rejected, never silently shortened. AI results
+still require human review. No real phone/Groq end-to-end accuracy test is claimed.
+
+Primary provider references checked 28 November 2026:
+https://console.groq.com/docs/speech-to-text
+https://console.groq.com/docs/structured-outputs
+https://console.groq.com/docs/rate-limits

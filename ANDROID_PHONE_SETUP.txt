@@ -1,0 +1,73 @@
+RECAP - ANDROID PHONE SETUP (NO ANDROID STUDIO / NO USB)
+=======================================================
+
+OPTION 1: SIMPLE APK INSTALL
+Use this for the first private two-phone test; no ADB pairing is necessary.
+
+Economy 1.0.1 (versionCode 2), built and signature-verified on 28 November 2026.
+Install/update on BOTH phones. APK location (about 196 MiB):
+D:\Mobile\projects\groq_conversation_organizer\build\app\outputs\flutter-apk\app-debug.apk
+
+SHA-256:
+54594335c77e900c3a62b8688fd514aa560313180f0f00acb6d96283af023955
+
+Send the APK to each phone using Quick Share or a trusted file-transfer method.
+Open it on the phone and allow that specific file manager to install the app.
+Turn that installation permission off afterwards. This is a private debug build,
+not a Google Play release. Do not disable Play Protect for an unexplained alert.
+
+Continue with PRIVATE_TEST_GUIDE.txt. Both phones and the PC should use the same
+trusted Wi-Fi, and the PHP backend terminal must remain open.
+
+OPTION 2: WIRELESS FLUTTER DEVELOPMENT (ANDROID 11+)
+Use this for VS Code deployment, logs and hot reload; no USB is required.
+
+1. Connect the PC and phone to the same trusted Wi-Fi network.
+2. Phone Settings -> About phone -> tap Build number seven times. Phone brands
+   may place it inside Software information. Unlock with the phone's own PIN.
+3. Settings -> Developer options -> Wireless debugging -> enable it.
+4. Tap Pair device with pairing code. Keep that dialog open.
+   It shows PHONE_IP:PAIRING_PORT and a temporary six-digit pairing code.
+5. In a NEW PowerShell terminal on the PC (replace placeholders):
+
+   & 'D:\Mobile\AndroidSDK\platform-tools\adb.exe' pair PHONE_IP:PAIRING_PORT
+
+   Enter the six-digit code only at the local ADB prompt; do not put it in chat.
+6. Go back to the main Wireless debugging screen. Its IP address & Port field
+   is the CONNECT port; it is normally different from the pairing-dialog port:
+
+   & 'D:\Mobile\AndroidSDK\platform-tools\adb.exe' connect PHONE_IP:CONNECT_PORT
+   & 'D:\Mobile\AndroidSDK\platform-tools\adb.exe' devices -l
+
+7. When the phone is listed as device:
+
+   cd D:\Mobile\projects\groq_conversation_organizer
+   & 'D:\Mobile\flutter\bin\flutter.bat' devices
+   & 'D:\Mobile\flutter\bin\flutter.bat' run -d DEVICE_ID_FROM_THE_LIST
+
+   Or open Recap.code-workspace, select the phone in VS Code's device selector,
+   and start the Recap Android debug configuration. Restart VS Code once if it
+   was open before the SDK and User Path were configured.
+
+Use the real phone IP, NOT the PC backend IP, in adb pair/connect. Port 8787 is
+the Recap backend, not an ADB port. Wireless-debugging ports can change.
+No device was paired automatically during setup; phone approval is required.
+After testing, turn Wireless debugging off and forget the PC if appropriate.
+
+IF THE PHONE CANNOT REACH THE BACKEND
+Open http://192.168.0.118:8787/health in the phone browser. Recheck the PC's Wi-Fi
+IPv4 with ipconfig if it changed. If unreachable, verify PHP is running in -Lan
+mode and the router has no guest/client isolation. Windows Firewall may need a
+narrow PHP/8787 private-network allowance; do not disable the firewall or expose
+the server to the public internet. The health page only checks configuration;
+it does not prove the Groq key works or authorize app API requests.
+
+INSTALLED DEVELOPMENT PATHS
+Android SDK: D:\Mobile\AndroidSDK
+Flutter-selected JDK: C:\Program Files\Microsoft\jdk-17.0.11.9-hotspot
+Packages/cache: D:\Mobile\pub-cache
+Gradle cache: D:\Mobile\gradle
+Android config: D:\Mobile\android-user
+
+Official wireless ADB instructions:
+https://developer.android.com/tools/adb#wireless-android11-command-line

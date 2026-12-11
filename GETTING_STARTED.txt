@@ -1,0 +1,148 @@
+RECAP - RUNNING THE APP
+======================
+Latest: Economy 1.0.1 uses 2-minute audio chunks and one final analysis capped
+at 1,400 completion tokens. See ECONOMY_MODE.txt. Both phones need the new APK.
+
+Flutter source: D:\Mobile\projects\groq_conversation_organizer
+Backend source: C:\xampp\htdocs\groq-conversation-organizer\backend
+Open Recap.code-workspace in VS Code to see both folders.
+
+WHAT THIS VERSION DOES
+- Asks separately for recording permission and AI processing permission.
+- Lets you turn off automatic local saving and clear all local history.
+- Records a foreground, in-person conversation with microphone permission.
+- Imports audio files up to 25 MB.
+- Accepts pasted conversations as an alternative input.
+- Sends audio to Groq Whisper through your backend.
+- Sends the transcript to a Groq text model using strict JSON output.
+- Produces separate Overview, Summary, and To-do sections.
+- Saves transcripts, notes, and checked tasks locally.
+- Includes library search, copy-all, delete, theme and language preferences.
+- Includes a clearly labelled example so you can explore without a key.
+
+This version includes an experimental two-person internet-call room. It does not
+capture ordinary SIM-call audio. The user chose simple private testing only.
+See PRIVATE_TEST_GUIDE.txt for room creation, joining and per-device permission.
+The prototype is not certified for worldwide release or verified on Android yet.
+Analysis happens after finishing/importing audio, not during a live call.
+Whisper transcribes speech but this app does not perform voice diarization.
+Private-call transcripts use self-entered names attached to the separate tracks;
+those names are not verified identities.
+Owners are assigned only when the transcript explicitly supports them.
+
+1. START THE BACKEND
+Open a NEW PowerShell terminal:
+
+  cd C:\xampp\htdocs\groq-conversation-organizer\backend
+  .\start-server.ps1
+
+The script asks for the Groq API key using hidden input. Get your own key at:
+https://console.groq.com/keys
+Do not paste the key into chat, Flutter source, or the app settings.
+The key is held in the terminal environment, not written to a file.
+
+Default backend URL on this computer: http://127.0.0.1:8787
+Health check: http://127.0.0.1:8787/health
+ready=false means the backend has no key; it is not a successful AI setup.
+
+If PowerShell blocks local scripts, run the following for THIS invocation only:
+  powershell -NoProfile -ExecutionPolicy Bypass -File .\start-server.ps1
+
+2. PREVIEW IN CHROME
+The built app can also be served at http://127.0.0.1:5174 with:
+  node C:\xampp\htdocs\groq-conversation-organizer\scripts\serve-preview.mjs
+This static preview is running at handoff. It supports the labelled example.
+Before starting a Flutter debug session on the same port, stop this preview with:
+  & 'C:\xampp\htdocs\groq-conversation-organizer\scripts\stop-preview.ps1'
+
+Open a second NEW PowerShell terminal:
+
+  $env:PUB_CACHE = 'D:\Mobile\pub-cache'
+  cd D:\Mobile\projects\groq_conversation_organizer
+  & 'D:\Mobile\flutter\bin\flutter.bat' run -d chrome --web-port=5174 --dart-define=API_BASE_URL=http://127.0.0.1:8787
+
+You can also select "Recap - Chrome preview" from VS Code Run and Debug.
+Browser microphone recording needs localhost or HTTPS and microphone permission.
+The example recap works without running the backend.
+
+3. RUN ON YOUR ANDROID PHONE
+Android command-line tools, platform-tools, Android 36 and build-tools 36.0.0
+are installed under D:\Mobile\AndroidSDK, without Android Studio. Flutter uses
+the Microsoft JDK 17 and the SDK path above. The first native build also installs
+the Flutter-required NDK on D:. See PRIVATE_TEST_GUIDE.txt for APK installation.
+For development, once flutter devices lists the phone:
+
+  cd D:\Mobile\projects\groq_conversation_organizer
+  & 'D:\Mobile\flutter\bin\flutter.bat' run -d PHONE_DEVICE_ID
+
+Two backend connection choices:
+
+A. Wireless ADB reverse (recommended for personal development):
+   Pair/connect the phone using ADB wireless debugging, then:
+     adb -s PHONE_DEVICE_ID reverse tcp:8787 tcp:8787
+   In app Settings use http://127.0.0.1:8787 and save.
+   Start the backend without -Lan. This keeps it bound to loopback.
+   Repeat the reverse command if the ADB connection is reset.
+
+B. Same Wi-Fi network:
+   Start backend with .\start-server.ps1 -Lan
+   The script asks you to set a separate server access token.
+   In app Settings use http://YOUR_PC_LAN_IP:8787 and the same server token.
+   Save preferences, then Test connection.
+   Windows Firewall may require a private-network rule for PHP/port 8787.
+   The optional server access token is memory-only and must be re-entered after
+   restarting the app. It is different from your Groq key.
+
+HTTP LAN access is permitted only by the Android DEBUG manifest.
+Production release builds require an HTTPS backend.
+
+4. OPTIONAL SERVER ENVIRONMENT
+GROQ_TEXT_MODEL defaults to openai/gpt-oss-20b.
+GROQ_AUDIO_MODEL defaults to whisper-large-v3-turbo.
+RECAP_ACCESS_TOKEN protects remote requests; mandatory for LAN access.
+ALLOWED_ORIGINS is a comma-separated list of exact allowed browser origins.
+APP_ENV=production requires a server access token even on loopback.
+RECAP_RATE_DIR controls request-limit files.
+
+Free-tier availability and limits are controlled by your Groq account. The app
+does not promise unlimited free requests. HTTP 429 is handled in the UI.
+
+5. VERIFICATION COMMANDS
+From the Flutter folder:
+  & 'D:\Mobile\flutter\bin\flutter.bat' analyze
+  & 'D:\Mobile\flutter\bin\flutter.bat' test
+  & 'D:\Mobile\flutter\bin\flutter.bat' build web
+
+From C:\xampp\htdocs\groq-conversation-organizer:
+  php backend/tests/run.php
+  node backend/tests/http.mjs
+
+6. DATA AND LIMITATIONS
+Refresh the browser after updating the app. Backend audio/text processing now
+requires processing_consent and consent_version=2026-11-28-v2 from the new app.
+Every AI analysis asks for separate permission to send content to Groq, even
+when the input is an imported file or pasted text. Cancel sends no AI request.
+Settings -> Privacy & consent explains the processor and retained-data location.
+Settings -> Clear local history removes this device's saved notes, not external
+copies or provider-held data. Provider retention depends on the deployed account.
+
+Android history uses an atomic JSON file in the app's private support directory;
+it is not uploaded to cloud storage. Web preview uses browser local preferences.
+Clearing app/browser data removes that history. This is not a backup service.
+Audio recordings are temporary; saved recaps contain the transcript, not audio.
+The backend forwards uploads without making permanent audio/transcript copies.
+The PHP upload directory and rate-limit files go under D:\Mobile\recap-runtime
+when using start-server.ps1. Windows/PHP removes request upload temporary files.
+Transcripts are limited to 24,000 characters in the app. Split longer sessions.
+Recording stops when the app goes into the background and at 30 minutes.
+Interrupted or unfinished drafts are not restored after process termination.
+Check names, dates and commitments against the transcript before acting.
+
+The PHP built-in server is intended for personal development. Before a public
+release, deploy behind HTTPS with proper user authentication, per-user quotas,
+production hosting, and a release signing key. Do not distribute the debug key.
+
+OFFICIAL PROVIDER REFERENCES
+https://console.groq.com/docs/speech-to-text
+https://console.groq.com/docs/structured-outputs
+https://console.groq.com/docs/models

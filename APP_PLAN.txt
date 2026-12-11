@@ -1,0 +1,411 @@
+GROQ CONVERSATION ORGANIZER - FLUTTER APP PLAN
+================================================
+
+IMPLEMENTATION UPDATE - 28 NOVEMBER 2026
+LATEST USER CLARIFICATION: Add internet calling inside Recap as well as recorded
+audio analysis, for SIMPLE PRIVATE TESTING ONLY. A two-person private-call
+prototype has now been added; Android device verification is still pending. The user also
+requires transparent, legitimate handling in India and potential foreign markets.
+See CALLING_AND_PRIVACY_SPEC.txt for the approved direction, consent design,
+actual implementation status and the need for market-specific release review.
+Recording and Groq processing now use separate explicit consent prompts;
+local saving can be disabled and local history can be cleared.
+
+The user clarified and approved an audio conversation MVP after this plan was
+written. The implemented app is called Recap. It records foreground in-person
+conversations, imports audio, and also accepts pasted text. Audio is transcribed
+with Groq Whisper; the transcript is analyzed into Overview, Summary and To-do.
+It does not capture SIM calls, make VoIP calls, or identify voices automatically.
+The Flutter app lives in D:\Mobile\projects\groq_conversation_organizer.
+The lightweight PHP backend is in this folder's backend directory; it uses
+server-only environment credentials. Native local history uses an atomic JSON
+file rather than SQLite. See GETTING_STARTED.txt for current setup and limits.
+The original planning sections below describe the earlier text-first proposal.
+
+1. PROJECT GOAL
+---------------
+Build a lightweight Flutter Android application that accepts a conversation or
+meeting transcript and uses the Groq API to generate three useful outputs:
+
+1) Overview - a quick description of what the conversation was about.
+2) Summary - a structured, readable summary of the important discussion.
+3) To-do List - actionable tasks, including owner and deadline when mentioned.
+
+The initial target is an Android 11 phone. The project will be stored under:
+D:\Mobile\projects\groq_conversation_organizer
+
+
+2. MVP SCOPE
+------------
+
+Included in version 1:
+- Paste or type a conversation transcript.
+- Optional conversation title.
+- Generate Overview, Summary, and To-do List in one request.
+- Display each result in a separate tab or section.
+- Copy individual sections to the clipboard.
+- Save generated results locally on the phone.
+- View, rename, and delete previous analyses.
+- Regenerate the analysis.
+- Loading, empty-state, timeout, rate-limit, and network-error handling.
+- Light and dark themes.
+
+Not included in the first version:
+- Real-time call recording.
+- Automatic WhatsApp/phone-call access.
+- User accounts and cloud synchronization.
+- Team collaboration.
+- iOS release.
+
+Possible version 2 additions:
+- Import TXT, PDF, and DOCX transcripts.
+- Speech-to-text from an audio file.
+- Share/export as Markdown, text, or PDF.
+- Multiple output languages.
+- Search and filters for saved conversations.
+- Reminders for tasks and calendar integration.
+
+
+3. IMPORTANT SECURITY DECISION
+------------------------------
+
+Do not hard-code the Groq API key in Flutter source code, assets, --dart-define,
+or a mobile .env file for a production build. A secret embedded in an APK can be
+extracted.
+
+Recommended architecture:
+
+Flutter app -> small backend API/proxy -> Groq API
+
+The backend stores GROQ_API_KEY in its server environment. It validates input,
+applies request limits, calls Groq, and returns only the structured result.
+
+For temporary local development only, a developer key may be supplied locally,
+but that build must never be distributed. Before release, use the backend proxy.
+
+
+4. PROPOSED TECH STACK
+----------------------
+
+Mobile application:
+- Flutter and Dart.
+- Material 3 UI.
+- Riverpod for state management and dependency injection.
+- Dio for HTTP requests, timeouts, and error interception.
+- Drift/SQLite for locally saved conversations and results.
+- json_serializable/freezed if generated immutable models are useful.
+- flutter_secure_storage only for non-server credentials or local settings;
+  it does not make a bundled Groq API key safe.
+
+Backend proxy:
+- A small Laravel API is a good fit because XAMPP/PHP is already available.
+- Alternative: a serverless function such as Cloudflare Workers.
+- The backend must keep the Groq key in server-side environment variables.
+
+
+5. USER FLOW
+------------
+
+1) User opens the app.
+2) Home screen shows New Analysis and recent saved analyses.
+3) User opens New Analysis.
+4) User optionally enters a title and pastes the conversation.
+5) App validates that meaningful text is present and shows its approximate size.
+6) User taps Generate.
+7) App sends the transcript and preferences to the backend.
+8) Backend sends a strict structured-output request to Groq.
+9) App validates and displays Overview, Summary, and To-do List.
+10) User copies, saves, shares, or regenerates the result.
+
+
+6. MAIN SCREENS
+---------------
+
+A. Home / History
+- App title and New Analysis button.
+- Recent analyses with title, date, and short overview.
+- Search can be added later.
+
+B. New Analysis
+- Optional title field.
+- Large multiline conversation field.
+- Clear and Paste actions.
+- Output-language selector (initially Auto, English, Hindi, Hinglish).
+- Generate button.
+
+C. Analysis Result
+- Overview tab/section.
+- Summary tab/section.
+- To-do tab/section with checkboxes.
+- Copy, Share, Save, and Regenerate actions.
+
+D. Saved Analysis Details
+- Full original conversation and generated result.
+- Rename and delete actions.
+- Locally editable completion state for to-do items.
+
+E. Settings
+- Theme selection.
+- Default output language.
+- Privacy explanation.
+- Clear all local history.
+- Backend connection status.
+
+
+7. STRUCTURED AI RESPONSE
+------------------------
+
+Ask Groq to return valid JSON matching this conceptual schema:
+
+{
+  "overview": "Short high-level description",
+  "summary": {
+    "main_points": ["Point 1", "Point 2"],
+    "decisions": ["Decision 1"],
+    "questions_or_risks": ["Open question or risk"]
+  },
+  "todos": [
+    {
+      "task": "Action to perform",
+      "owner": null,
+      "deadline": null,
+      "priority": "medium"
+    }
+  ]
+}
+
+Prompt rules:
+- Use only facts present in the supplied conversation.
+- Do not invent owners or deadlines.
+- Use null when owner/deadline is not stated.
+- Separate confirmed decisions from suggestions.
+- Preserve important names, dates, amounts, and commitments.
+- Return empty arrays when a category has no content.
+- Produce the requested output language.
+
+The exact supported Groq model and structured-output settings must be checked
+against current Groq documentation before implementation because model names,
+limits, and free-tier availability can change.
+
+
+8. DATA MODELS
+--------------
+
+ConversationAnalysis:
+- id
+- title
+- transcript
+- language
+- overview
+- mainPoints
+- decisions
+- questionsOrRisks
+- todos
+- modelUsed
+- createdAt
+- updatedAt
+
+TodoItem:
+- id
+- analysisId
+- task
+- owner (nullable)
+- deadline (nullable)
+- priority
+- isCompleted
+
+
+9. BACKEND API CONTRACT
+-----------------------
+
+POST /api/v1/analyze-conversation
+
+Request:
+{
+  "title": "Optional title",
+  "conversation": "Full transcript",
+  "output_language": "auto"
+}
+
+Successful response:
+{
+  "data": {
+    "overview": "...",
+    "summary": {
+      "main_points": [],
+      "decisions": [],
+      "questions_or_risks": []
+    },
+    "todos": []
+  },
+  "meta": {
+    "model": "model-name",
+    "request_id": "..."
+  }
+}
+
+Backend responsibilities:
+- Validate maximum and minimum transcript length.
+- Keep the API key private.
+- Use HTTPS in production.
+- Apply per-IP/device rate limiting.
+- Set request timeout and retry policy.
+- Never log full private conversations by default.
+- Normalize and validate Groq JSON before returning it.
+- Return safe error codes for invalid input, rate limits, and provider failure.
+
+
+10. FLUTTER PROJECT STRUCTURE
+-----------------------------
+
+lib/
+  app/
+    app.dart
+    router.dart
+    theme.dart
+  core/
+    config/
+    errors/
+    network/
+    utils/
+  features/
+    analysis/
+      data/
+      domain/
+      presentation/
+    history/
+      data/
+      domain/
+      presentation/
+    settings/
+      data/
+      presentation/
+  shared/
+    widgets/
+  main.dart
+
+Keep AI-provider-specific code on the backend. Flutter should depend on the
+application's own API contract rather than Groq response details.
+
+
+11. ERROR AND EDGE-CASE HANDLING
+--------------------------------
+
+- Empty or extremely short conversation.
+- Transcript too large for the selected model/context window.
+- No internet connection.
+- Slow request or timeout.
+- Groq free-tier rate limit or quota reached.
+- Backend unavailable.
+- Malformed/non-JSON AI response.
+- No actionable tasks found.
+- Duplicate Generate taps.
+- App closed while generation is running.
+- Sensitive/private conversation warning.
+
+The UI should give clear recovery actions such as Retry, Edit Conversation, or
+Save Draft. It should never silently discard typed text.
+
+
+12. PRIVACY
+-----------
+
+- Tell users that submitted text is sent to the configured backend and AI
+  provider for processing.
+- Do not collect contacts, calls, microphone audio, or clipboard content without
+  explicit user action and permission.
+- Avoid logging transcripts, prompts, and generated content in production.
+- Store history locally by default and provide Clear All History.
+- Add an option to analyze without saving locally.
+- Document retention behavior of the deployed backend and provider before release.
+
+
+13. TESTING PLAN
+----------------
+
+Unit tests:
+- Request/response JSON parsing.
+- Prompt input construction.
+- Validation and error mapping.
+- To-do state updates.
+
+Widget tests:
+- Empty conversation validation.
+- Loading state and disabled Generate button.
+- Successful result rendering.
+- Network, timeout, malformed-response, and rate-limit states.
+
+Integration tests:
+- Create analysis -> receive mocked result -> save -> reopen history.
+- Delete and clear-history flows.
+- Backend contract test with a mocked Groq provider.
+
+Manual tests:
+- Android 11 physical phone over wireless ADB.
+- Long Hinglish and English conversations.
+- Airplane mode and unstable Wi-Fi.
+- Light/dark theme and small-screen layout.
+
+
+14. IMPLEMENTATION PHASES
+-------------------------
+
+Phase 1 - Environment and skeleton
+- Finish Android SDK/ADB setup.
+- Create Flutter project in D:\Mobile\projects.
+- Add routing, theme, packages, linting, and basic test setup.
+
+Phase 2 - Offline UI prototype
+- Build Home, New Analysis, Result, History, and Settings screens.
+- Use fake JSON data; no API key required.
+
+Phase 3 - Backend and Groq integration
+- Create the secure analyze endpoint.
+- Configure GROQ_API_KEY only on the backend.
+- Add strict prompt and structured response validation.
+- Connect Flutter repository/service to the endpoint.
+
+Phase 4 - Local persistence
+- Add SQLite schema and saved-history flows.
+- Add local completion state for to-do items.
+
+Phase 5 - Quality and release preparation
+- Add automated tests and error-state polish.
+- Test on Android 11 through wireless ADB.
+- Add privacy notice, app icon, release signing, and production API URL.
+
+
+15. ACCEPTANCE CRITERIA FOR MVP
+-------------------------------
+
+- User can paste a conversation and generate all three requested outputs.
+- Overview, Summary, and To-do List are visibly separated.
+- Missing owner/deadline values are not fabricated.
+- Results can be copied and saved locally.
+- Saved results survive an app restart.
+- Network, timeout, invalid-response, and rate-limit failures are understandable.
+- Groq API key is absent from the APK and source repository.
+- App runs successfully on the user's Android 11 phone.
+
+
+16. FIRST IMPLEMENTATION CHECKLIST
+----------------------------------
+
+[ ] Complete Android command-line SDK installation.
+[ ] Confirm flutter doctor Android toolchain.
+[ ] Confirm wireless ADB connection.
+[ ] Create Flutter project under D:\Mobile\projects.
+[ ] Decide backend location for development and production.
+[ ] Create Groq account/API key and keep it server-side.
+[ ] Verify current Groq free-tier limits and suitable current model.
+[ ] Build the offline UI with mock response data.
+[ ] Implement backend endpoint and tests.
+[ ] Connect, test, and polish the full workflow.
+
+
+17. DEVELOPMENT PRINCIPLE
+-------------------------
+
+First build and validate the complete user experience using mock data. Then add
+the backend/Groq connection. This keeps UI work independent of API limits and
+prevents accidental exposure of the API key.

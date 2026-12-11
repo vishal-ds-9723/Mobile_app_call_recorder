@@ -1,0 +1,50 @@
+RECAP 1.0.2 - SMALL PRIVATE-TEST ANDROID BUILD
+============================================
+
+The old ~196 MiB APK was a universal DEBUG build. Its archive included three
+Flutter engine architectures, three WebRTC native architectures, a large Dart
+debug kernel and an ARM64 Vulkan validation library.
+
+The small build keeps the SAME calling, consent, chunked Groq transcription,
+economy summary, local history and UI features. It changes packaging only:
+  - Release/AOT compilation instead of a debug/JIT kernel.
+  - Java code and Android resource shrinking.
+  - Font icon tree shaking.
+  - ARM32 and ARM64 phone binaries; no x86 emulator binary.
+No model or Groq key is bundled in the APK. The server still performs AI work.
+
+RECOMMENDED PHONE APK
+D:\Mobile\projects\groq_conversation_organizer\build\app\outputs\flutter-apk\app-release.apk
+This combined phone APK is intended for both ARM32 and ARM64 devices. The build
+script verifies it is at most 80,000,000 bytes. Final measured size/hash must be
+checked from the completed build before distribution.
+
+OPTIONAL ARCHITECTURE-SPECIFIC APKS
+app-arm64-v8a-release.apk: only phones running 64-bit Android.
+app-armeabi-v7a-release.apk: phones running 32-bit ARM Android.
+Do not install both architecture-specific APKs. Prefer the combined phone APK
+when unsure. Flutter split APKs can have ABI-specific higher version codes;
+switching back to a lower-version-code combined APK can be rejected by Android.
+
+INSTALL / UPDATE
+Transfer the recommended APK to both phones using Quick Share and tap Install
+or Update. It uses the existing private-test signing key/application ID so an
+update from the prior debug APK can preserve local app data. Do not uninstall
+the old app just to update; uninstalling can delete locally saved notes.
+The server access token is memory-only and may need re-entering after restart.
+Use the same trusted Wi-Fi and backend URL/password from PRIVATE_TEST_GUIDE.txt.
+
+PRIVATE TEST, NOT A STORE RELEASE
+This APK is release-optimized but still signed with the existing test/debug key.
+The dedicated build script explicitly enables HTTP for your existing LAN backend.
+Without that opt-in, normal release builds keep cleartext HTTP disabled and
+require HTTPS. Do not publish the private-test APK/server as a public service.
+Native phone audio still needs a real-device test; smaller packaging alone is
+not proof of successful microphone, two-way calling or Groq accuracy on a phone.
+
+REBUILD
+  powershell -NoProfile -ExecutionPolicy Bypass -File C:\xampp\htdocs\groq-conversation-organizer\scripts\build-small-android.ps1
+
+The original app-debug.apk remains available for developer debugging, not as the
+recommended download. APK file/download size is not the same as installed app
+storage: Android-extracted data, saved recaps and temporary audio can use more.

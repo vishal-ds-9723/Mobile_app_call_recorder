@@ -1,0 +1,76 @@
+RECAP - IMPLEMENTATION STATUS (28 NOVEMBER 2026)
+================================================
+
+IMPLEMENTED
+- Economy 1.0.1: real decoded ~120s audio chunks, 2s overlap and word-timestamp
+  merging; one final text analysis, 1,400 completion-token budget and low effort.
+- Default structured text model: openai/gpt-oss-20b. No per-chunk LLM summaries.
+- Sequential chunk requests with call-permission checks between uploads,
+  progress display, manual-only error retry and short-lived private retry cache.
+- Actual text token usage displayed/persisted; no invented usage for offline demo.
+- Private two-person WebRTC room, per-device recording/AI declarations,
+  host-side two-track call capture and timestamped call-recap pipeline.
+- Separate opt-in recording and cloud-AI processing disclosures.
+- Versioned processing-consent checks on backend audio/text endpoints.
+- In-app provider/privacy explanation, optional local saving and clear history.
+- Flutter Android source and a compiled browser preview.
+- Foreground microphone recording with consent and permission handling.
+- Audio-file import (25 MB maximum) and optional pasted transcript input.
+- PHP backend integration for Groq transcription and structured analysis.
+- Separate Overview, Summary, and To-do screens.
+- Searchable device-local recap library.
+- Persisted task completion, copy-all, and delete actions.
+- English, Hindi, Hinglish and automatic output-language preferences.
+- Light/dark appearance and backend connection settings.
+- Labelled offline example; no simulated AI results presented as live results.
+- Android microphone/network permissions and a custom launcher icon.
+- Server-side credentials, optional session-only client access token,
+  request throttling, validation, exact-origin CORS and safe errors.
+
+VERIFIED
+- flutter analyze: No issues found.
+- flutter test: 23 tests passed, including consent choices, history deletion,
+  call gating, cancellation before microphone setup, timestamp merging and
+  result tabs at 320px phone width.
+- Economy regressions cover Unicode byte budget, no automatic limit retries,
+  token usage persistence/UI, sequential chunks and withdrawal between uploads.
+- flutter build web --no-web-resources-cdn: successful.
+- flutter build apk --debug: Economy 1.0.1 (versionCode 2) successful; APK
+  signature verified. Universal debug APK is about 196 MiB:
+  D:\Mobile\projects\groq_conversation_organizer\build\app\outputs\flutter-apk\app-debug.apk
+- APK permissions inspected: microphone, internet/network, audio settings,
+  legacy Bluetooth (Android 11 and below), and app-private receiver permission.
+  No camera, contacts, phone-call, call-log or accessibility permissions.
+- APK includes the final call-closure cleanup guard.
+- PHP backend syntax: successful.
+- Backend unit/contract checks: passed with a mocked Groq transport.
+- 24 chunk/economy checks passed with real FFmpeg decoding of WAV, M4A and
+  WebM synthetic audio, overlap merging, cached resume, silence and bad media.
+- HTTP checks include real synthetic silent audio: zero external AI requests.
+- Local HTTP checks: passed, including auth, CORS and missing-key errors.
+- Real Flutter UI inspected in a phone-sized Chrome viewport.
+- Two isolated Chrome participants connected by WebRTC with fake microphones.
+- Both browser audio tracks captured, guest stop observed by host, and guest
+  AI-permission withdrawal disabled host analysis. No Groq request was made.
+- Final economy UI/browser calling regression passed. Driver consent actions
+  wait for acknowledgment; no fixed-delay dependence between checkbox clicks.
+- Android SDK command-line tools, platform-tools, platforms 36/35, build-tools
+  36.0.0, NDK 28.2.13676358 and CMake 3.22.1 installed under D:\Mobile\AndroidSDK.
+- flutter doctor: Android toolchain, selected JDK 17 and licenses pass.
+- ADB installed and runs; no physical Android device is currently connected.
+
+REQUIRES USER CONFIGURATION / DEVICE TESTING
+- Supply your Groq API key to backend/start-server.ps1 using its hidden prompt.
+- No live Groq request was made; no user API key was available.
+- Pair/connect the physical Android phone for microphone and end-to-end tests.
+- No phone execution or production release signing has been performed.
+
+SCOPE
+LATEST: the user explicitly selected simple private testing only. The new calling
+prototype is not a public release. See PRIVATE_TEST_GUIDE.txt and
+ANDROID_PHONE_SETUP.txt. Native APK builds; real-device validation remains open.
+
+Records in-person conversations, imports existing audio and includes a private
+two-person internet-call prototype. Results are created after recording. This
+version does not capture SIM-call audio or perform automatic voice diarization.
+See PRIVATE_TEST_GUIDE.txt and GETTING_STARTED.txt for limits and runtime setup.

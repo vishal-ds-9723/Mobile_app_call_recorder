@@ -1,0 +1,121 @@
+RECAP - INTERNET CALLING AND PRIVACY REQUIREMENTS
+================================================
+Updated: 28 November 2026 (Asia/Calcutta)
+
+LATEST SCOPE: The user chose simple PRIVATE TESTING ONLY. No public, commercial
+or multi-country launch is authorized by that choice. An experimental two-person
+room, WebRTC audio, per-device permission flags, host-side two-track recording
+and timestamp-based call-recap pipeline have now been implemented. Real Android
+phone verification is still required. PRIVATE_TEST_GUIDE.txt describes test use.
+
+USER-CONFIRMED PRODUCT DIRECTION
+1. Two people call each other over the internet inside Recap.
+2. In-person recording and imported audio remain separate supported inputs.
+3. With appropriate permission, recorded speech is transcribed and analyzed into
+   Overview, Summary and To-do. No ordinary SIM-call interception is planned.
+4. The user wants a legitimate, transparent application for India and potentially
+   other countries. No claim of worldwide legal clearance has been made.
+
+CURRENT IMPLEMENTATION - DO NOT CONFUSE WITH THE CALLING TARGET
+- In-person recording, audio import, text analysis and result history exist.
+- Internet calling now exists as a private prototype; it is not a verified
+  Android release or a publicly deployed calling service.
+- The current recording prompt is an uploader's declaration about permission;
+  it does not independently verify each participant's consent.
+- Recording and cloud-AI processing have separate affirmative prompts.
+- The AI prompt identifies the configured backend, Groq and retained-data
+  location information. Canceling does not send a request from this app flow.
+- Backend audio/text endpoints require the current processing-consent version.
+  This client declaration is not legal evidence of all-party consent and can
+  never replace appropriate authentication and participant-level controls.
+- Saving locally can be turned off. Individual and all-history deletion exist.
+- The development backend permits private HTTP use. It is not public hosting.
+- Android SDK installation, APK generation and phone testing are still pending.
+
+INTERNET CALLING - NEXT IMPLEMENTATION WORK
+The items below are release requirements. The private prototype implements the
+basic room/signalling and device-level grant flow with test credentials; it does
+not yet meet every public-release requirement in this section.
+- Use app-to-app WebRTC audio calling with two authenticated participants.
+- Add an authenticated signalling service and private, unguessable invitations.
+- Configure STUN/TURN and test across different networks, not only one Wi-Fi.
+- Use HTTPS/WSS in production and authenticated, expiring relay credentials.
+- Do not expose the current shared development token as public authentication.
+- Request only microphone/audio-routing permissions needed for the call.
+- No contacts, SIM calls, call logs or Accessibility Service access is required.
+- No PSTN/SIM-number calling is included in this version.
+
+PARTICIPANT CONSENT STATE MACHINE - REQUIRED BEFORE CALL RECORDING
+1. Both participants join the call; recording defaults to OFF.
+2. Explain recording purpose and data handling on BOTH devices.
+3. Each participant takes an explicit affirmative action on their own device.
+4. Record only while all required grants remain active; show a persistent
+   recording indicator and give either participant a stop/revoke control.
+5. A refusal leaves the call available without recording or AI analysis.
+6. A new participant or reconnection invalidates the previous recording grants
+   until participant identity and required permissions have been re-established.
+7. Withdrawal stops further collection. Clearly explain treatment of data that
+   was already recorded, uploaded or processed; do not promise to retract a
+   completed third-party request.
+8. AI upload is a SEPARATE choice: each affected participant must be informed
+   that audio/transcript will be sent to the selected backend and AI processor.
+9. Bind each grant to authenticated participant, room, notice version, purpose
+   and server time. Store only necessary audit data under a defined retention
+   policy; logging a button press alone is not a legal compliance certificate.
+10. Reject uploads that lack valid participant-level AI processing permission.
+
+RECORDING AND ANALYSIS QUALITY
+- Capture local and remote audio through supported in-app media APIs.
+- Verify both directions using two real Android devices and separate voices.
+- Keep timestamps so separate tracks can be merged in conversation order.
+- Use participant identity only when reliably bound to a captured track.
+- Never infer the identity of an unknown voice or fabricate owners/deadlines.
+- Handle interruptions, revoked permission, failed uploads and partial results
+  without silently losing data or continuing a recording after withdrawal.
+- Describe recording/AI access honestly; do not market AI-processed audio as
+  accessible only to the participants if the backend/provider can read it.
+
+PUBLIC-RELEASE REQUIREMENTS - NOT YET SATISFIED
+- Identify the operator, contact/grievance channel and intended launch countries.
+- Review applicable recording, privacy, telecom/VoIP, consumer and platform rules
+  for the service and both participants' locations, including cross-border calls.
+- Obtain qualified jurisdiction-specific legal review before public release.
+- Review age/minor handling before allowing children to use recording/AI modes.
+- Publish a truthful privacy policy, purpose/retention notices and app-store
+  disclosures matching actual app, backend and SDK behavior.
+- Implement appropriate access controls, encryption, deletion/export mechanisms,
+  retention limits, incident handling and vendor agreements where applicable.
+- Confirm where data is processed/retained and whether transfers are permitted
+  for each intended market and customer use case.
+- A development prototype or consent checkbox does not establish global legality.
+
+GROQ PROVIDER FACTS TO CHECK FOR THE DEPLOYED ACCOUNT
+Groq's current documentation says inference content is not retained by default,
+but can be retained for reliability/abuse-monitoring purposes. Its documentation
+describes up to 30 days in those cases, subject to legal retention exceptions,
+and a Zero Data Retention account control. Retained customer content is stored
+in the United States. Usage metadata is retained separately. Do not describe
+this as India-only storage or promise zero retention without configuring and
+verifying the deployed account and contractual terms.
+
+INDIA / OTHER MARKETS
+India's DPDP Act/Rules have phased commencement. Do not assume every provision
+is already operative on this date or treat this document as an applicability
+assessment. Other countries may impose additional recording, privacy, telecom
+and transfer conditions. All-party consent is a conservative product rule, not
+a conclusion that every legal obligation has been satisfied.
+
+PRIMARY REFERENCES CHECKED
+India - DPDP rules and enforcement timeline:
+https://www.meity.gov.in/documents/act-and-policies/digital-personal-data-protection-rules-2025-gDOxUjMtQWa?pageTitle=Digital-Personal-Data-Protection-Rules-2025
+EU - informed, freely given, specific consent information:
+https://commission.europa.eu/law/law-topic/data-protection/information-individuals_en
+Google Play - in-app disclosure and sensitive data consent requirements:
+https://support.google.com/googleplay/android-developer/answer/11150561
+Groq - retention controls and retained-data location:
+https://console.groq.com/docs/your-data
+Android - restricted call-audio source permission:
+https://developer.android.com/reference/android/media/MediaRecorder.AudioSource
+
+This is an engineering/product specification, not a legal opinion, government
+approval, app-store approval, or certification of country-specific compliance.
